@@ -1,0 +1,117 @@
+{
+  "entities": {
+    "BallEvent": {
+      "title": "BallEvent",
+      "description": "A single delivery recorded in a cricket innings.",
+      "type": "object",
+      "properties": {
+        "r": {
+          "type": "integer",
+          "description": "Runs tapped on the ball."
+        },
+        "x": {
+          "type": "string",
+          "description": "Extra type: empty, wd, nb, b, or lb."
+        },
+        "w": {
+          "type": "string",
+          "description": "Wicket type: empty, W, or RO."
+        },
+        "p": {
+          "type": "integer",
+          "description": "Penalty runs added for wide or no-ball at the time of delivery."
+        },
+        "s": {
+          "type": "string",
+          "description": "Striker name before delivery."
+        },
+        "ns": {
+          "type": "string",
+          "description": "Non-striker name before delivery."
+        },
+        "bw": {
+          "type": "string",
+          "description": "Bowler name for delivery."
+        }
+      },
+      "required": ["r", "x", "w", "p", "s", "ns", "bw"]
+    },
+    "CricketMatch": {
+      "title": "CricketMatch",
+      "description": "A cricket match scored by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner user UID matching request.auth.uid."
+        },
+        "teams": {
+          "type": "array",
+          "description": "Two team names: [batting first, bowling first]."
+        },
+        "overs": {
+          "type": "integer",
+          "description": "Maximum overs per innings (1..100)."
+        },
+        "players": {
+          "type": "integer",
+          "description": "Players per team (2..30)."
+        },
+        "cur": {
+          "type": "integer",
+          "description": "Current innings index (0 or 1)."
+        },
+        "s": {
+          "type": "string",
+          "description": "Current striker name."
+        },
+        "ns": {
+          "type": "string",
+          "description": "Current non-striker name."
+        },
+        "bw": {
+          "type": "string",
+          "description": "Current bowler name."
+        },
+        "innings0": {
+          "type": "array",
+          "description": "List of BallEvent objects for the 1st innings."
+        },
+        "innings1": {
+          "type": "array",
+          "description": "List of BallEvent objects for the 2nd innings."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation and updates."
+        }
+      },
+      "required": [
+        "userId",
+        "teams",
+        "overs",
+        "players",
+        "cur",
+        "s",
+        "ns",
+        "bw",
+        "innings0",
+        "innings1",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/CricketMatch" },
+      "description": "User-owned cricket matches stored in a per-user subcollection."
+    }
+  }
+}

@@ -1,0 +1,82 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidMatch(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.teams is list && data.teams.size() == 2 &&
+             data.teams[0] is string && data.teams[0].size() >= 1 && data.teams[0].size() <= 60 &&
+             data.teams[1] is string && data.teams[1].size() >= 1 && data.teams[1].size() <= 60 &&
+             data.overs is int && data.overs >= 1 && data.overs <= 100 &&
+             data.players is int && data.players >= 2 && data.players <= 30 &&
+             data.cur is int && (data.cur == 0 || data.cur == 1) &&
+             data.s is string && data.s.size() <= 60 &&
+             data.ns is string && data.ns.size() <= 60 &&
+             data.bw is string && data.bw.size() <= 60 &&
+             data.innings0 is list && data.innings0.size() <= 600 &&
+             (data.innings0.size() == 0 || data.innings0[0] is map) &&
+             data.innings1 is list && data.innings1.size() <= 600 &&
+             (data.innings1.size() == 0 || data.innings1[0] is map);
+    }
+
+    match /users/{userId}/matches/{matchId} {
+      allow get: if isOwner(userId) && isValidId(matchId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(matchId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'teams', 'overs', 'players', 'cur',
+                         's', 'ns', 'bw', 'innings0', 'innings1',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'teams', 'overs', 'players', 'cur',
+                         's', 'ns', 'bw', 'innings0', 'innings1',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidMatch(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(matchId) &&
+                       isValidMatch(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'cur', 's', 'ns', 'bw', 'innings0', 'innings1', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(matchId);
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Cricket Scorer",
+  "description": "Live cricket match scoring, ball-by-ball tracking, match history, and cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
